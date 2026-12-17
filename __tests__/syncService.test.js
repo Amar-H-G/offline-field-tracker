@@ -4,9 +4,8 @@ import {
   stubSyncVisit,
   syncVisitWithRetry,
 } from '../src/services/syncService';
-import { Visit } from '../src/types/visit';
 
-function makeVisit(overrides: Partial<Visit> = {}): Visit {
+function makeVisit(overrides = {}) {
   const now = '2026-12-17T08:00:00.000Z';
   return {
     id: 'visit_1',
@@ -113,7 +112,7 @@ describe('syncService', () => {
   describe('syncVisitWithRetry', () => {
     it('transitions to synced immediately when stub succeeds', async () => {
       const visit = makeVisit();
-      const statuses: string[] = [];
+      const statuses = [];
 
       const result = await syncVisitWithRetry(visit, {
         isOfflineSimulated: false,
@@ -133,10 +132,9 @@ describe('syncService', () => {
 
     it('retries transient failures with backoff and succeeds before maxRetries cap', async () => {
       const visit = makeVisit();
-      // 1st attempt fails (random 0.1 < 0.5), 2nd fails (random 0.2 < 0.5), 3rd succeeds (0.9 >= 0.5)
       const rolls = [0.1, 0.1, 0.2, 0.2, 0.9];
       let index = 0;
-      const recordedDelays: number[] = [];
+      const recordedDelays = [];
 
       const result = await syncVisitWithRetry(visit, {
         isOfflineSimulated: false,
@@ -163,7 +161,7 @@ describe('syncService', () => {
 
     it('marks visit as failed once bounded retries are exhausted', async () => {
       const visit = makeVisit();
-      const recordedDelays: number[] = [];
+      const recordedDelays = [];
 
       const result = await syncVisitWithRetry(visit, {
         isOfflineSimulated: false,
@@ -190,7 +188,7 @@ describe('syncService', () => {
 
     it('fails fast without auto-retry loop when offline mode is simulated and recovers on manual retry', async () => {
       const visit = makeVisit();
-      const recordedDelays: number[] = [];
+      const recordedDelays = [];
 
       const failedResult = await syncVisitWithRetry(visit, {
         isOfflineSimulated: true,

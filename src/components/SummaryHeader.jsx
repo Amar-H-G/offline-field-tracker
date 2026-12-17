@@ -1,12 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SyncSummary } from '../types/visit';
 
-interface SummaryHeaderProps {
-  summary: SyncSummary;
-}
-
-export function SummaryHeader({ summary }: SummaryHeaderProps) {
+export function SummaryHeader({ summary }) {
   return (
     <View style={styles.row} accessibilityRole="summary">
       <View style={[styles.card, styles.totalCard]}>

@@ -6,22 +6,16 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Visit, VisitOutcome } from '../types/visit';
 import { SyncStatusBadge } from './SyncStatusBadge';
 
-interface VisitCardProps {
-  visit: Visit;
-  onRetry: (visitId: string) => void;
-}
-
-const OUTCOME_COLORS: Record<VisitOutcome, { bg: string; text: string }> = {
+const OUTCOME_COLORS = {
   'Order Placed': { bg: '#ECFDF5', text: '#047857' },
   'Follow-Up Needed': { bg: '#EFF6FF', text: '#1D4ED8' },
   'Not Interested': { bg: '#F1F5F9', text: '#475569' },
   'Shop Closed': { bg: '#FFF7ED', text: '#C2410C' },
 };
 
-function formatTime(iso: string): string {
+function formatTime(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return '--:--';
@@ -32,8 +26,9 @@ function formatTime(iso: string): string {
   });
 }
 
-export function VisitCard({ visit, onRetry }: VisitCardProps) {
-  const outcomeStyle = OUTCOME_COLORS[visit.outcome];
+export function VisitCard({ visit, onRetry }) {
+  const outcomeStyle =
+    OUTCOME_COLORS[visit.outcome] || OUTCOME_COLORS['Follow-Up Needed'];
   const isSyncing = visit.syncStatus === 'syncing';
   const canManualSync =
     visit.syncStatus === 'failed' || visit.syncStatus === 'pending';
@@ -64,9 +59,7 @@ export function VisitCard({ visit, onRetry }: VisitCardProps) {
         </View>
 
         {visit.retryCount > 0 && (
-          <Text style={styles.retryMeta}>
-            Attempts: {visit.retryCount}
-          </Text>
+          <Text style={styles.retryMeta}>Attempts: {visit.retryCount}</Text>
         )}
       </View>
 

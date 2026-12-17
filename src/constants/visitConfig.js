@@ -1,17 +1,9 @@
-import { VisitOutcome } from '../types/visit';
-
 export const STORAGE_KEYS = {
   VISITS: '@shop_visit_tracker/visits_v1',
   OFFLINE_MODE: '@shop_visit_tracker/offline_mode_v1',
-} as const;
+};
 
-export interface VisitOutcomeOption {
-  value: VisitOutcome;
-  label: string;
-  shortHint: string;
-}
-
-export const VISIT_OUTCOMES: readonly VisitOutcomeOption[] = [
+export const VISIT_OUTCOMES = [
   {
     value: 'Order Placed',
     label: 'Order Placed',
@@ -32,7 +24,7 @@ export const VISIT_OUTCOMES: readonly VisitOutcomeOption[] = [
     label: 'Shop Closed',
     shortHint: 'Shop was closed at visit time',
   },
-] as const;
+];
 
 export const SYNC_CONFIG = {
   /** Maximum automatic retries per sync attempt before marking failed */
@@ -50,4 +42,4 @@ export const SYNC_CONFIG = {
   STUB_MAX_LATENCY_MS: 650,
   /** Default probability of a transient 503/timeout failure in online mode */
   DEFAULT_TRANSIENT_FAILURE_RATE: 0.25,
-} as const;
+};

@@ -10,27 +10,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VISIT_OUTCOMES } from '../constants/visitConfig';
 import { useVisitsContext } from '../hooks/useVisits';
-import { RootStackParamList } from '../navigation/AppNavigator';
-import { VisitOutcome } from '../types/visit';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'LogVisit'>;
-
-export function LogVisitScreen({ navigation }: Props) {
+export function LogVisitScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { isOfflineSimulated, logVisit } = useVisitsContext();
 
   const [shopName, setShopName] = useState('');
-  const [outcome, setOutcome] = useState<VisitOutcome>('Order Placed');
+  const [outcome, setOutcome] = useState('Order Placed');
   const [note, setNote] = useState('');
-  const [shopNameError, setShopNameError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [shopNameError, setShopNameError] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleShopNameChange = (text: string) => {
+  const handleShopNameChange = text => {
     setShopName(text);
     if (shopNameError && text.trim().length > 0) {
       setShopNameError(null);

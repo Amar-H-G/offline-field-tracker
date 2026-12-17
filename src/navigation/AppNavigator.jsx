@@ -5,12 +5,7 @@ import { VisitsProvider } from '../hooks/useVisits';
 import { LogVisitScreen } from '../screens/LogVisitScreen';
 import { TodayVisitsScreen } from '../screens/TodayVisitsScreen';
 
-export type RootStackParamList = {
-  TodayVisits: undefined;
-  LogVisit: undefined;
-};
-
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const Stack = createNativeStackNavigator();
 
 export function AppNavigator() {
   return (

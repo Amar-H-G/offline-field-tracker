@@ -9,9 +9,8 @@ import {
   saveVisits,
   upsertVisit,
 } from '../src/services/storageService';
-import { Visit } from '../src/types/visit';
 
-function createVisit(overrides: Partial<Visit> = {}): Visit {
+function createVisit(overrides = {}) {
   return {
     id: 'visit_101',
     shopName: 'Balaji Provision Store',
@@ -87,7 +86,7 @@ describe('storageService', () => {
 
     const updated = {
       ...initial,
-      syncStatus: 'synced' as const,
+      syncStatus: 'synced',
       updatedAt: '2026-12-17T09:20:00.000Z',
     };
     const result = await upsertVisit(updated);

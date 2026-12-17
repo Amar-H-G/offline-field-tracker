@@ -1,16 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SyncStatus } from '../types/visit';
 
-interface SyncStatusBadgeProps {
-  status: SyncStatus;
-  retryCount?: number;
-}
-
-const STATUS_META: Record<
-  SyncStatus,
-  { label: string; bg: string; border: string; text: string; dot: string }
-> = {
+const STATUS_META = {
   pending: {
     label: 'Pending',
     bg: '#FEF3C7',
@@ -41,8 +32,8 @@ const STATUS_META: Record<
   },
 };
 
-export function SyncStatusBadge({ status, retryCount = 0 }: SyncStatusBadgeProps) {
-  const meta = STATUS_META[status];
+export function SyncStatusBadge({ status, retryCount = 0 }) {
+  const meta = STATUS_META[status] || STATUS_META.pending;
   const label =
     status === 'syncing' && retryCount > 0
       ? `${meta.label} (#${retryCount})`

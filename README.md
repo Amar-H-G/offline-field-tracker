@@ -1,6 +1,6 @@
 # ShopVisitTracker — "Works Without Signal" Field Visit App
 
-An offline-first React Native (CLI) mobile application built for field sales and operations agents visiting small shops under intermittent or zero cellular connectivity.
+An offline-first React Native (CLI) mobile application built in clean, standard JavaScript (`.js` / `.jsx`) for field sales and operations agents visiting small shops under intermittent or zero cellular connectivity.
 
 Visits are persisted to durable on-device storage **before** any network attempt is made, survive full app force-closes and restarts, and sync reliably to a simulated stub backend with bounded exponential backoff retries and manual recovery controls.
 
@@ -8,25 +8,25 @@ Visits are persisted to durable on-device storage **before** any network attempt
 
 ## Features
 
-1. **Today's Visits (`src/screens/TodayVisitsScreen.tsx`)**
+1. **Today's Visits (`src/screens/TodayVisitsScreen.jsx`)**
    - Displays all shop visits logged for the current local calendar day (newest first) with timestamps, shop name, outcome badge, field notes, sync status pill, attempt count, and last error reason.
    - Live summary counters (`Total`, `Synced`, `Pending / Failed`) via `SummaryHeader`.
    - **Offline / Online Mode Simulation Toggle** (persisted across restarts) to test zero-signal vs normal intermittent-network flows on demand.
    - **Sync Now** (syncs all pending & failed visits), **Retry Failed** (retries only failed visits), and per-card **Retry Sync / Sync Item** actions.
    - Pull-to-refresh to reload persisted records from storage.
 
-2. **Log Visit (`src/screens/LogVisitScreen.tsx`)**
+2. **Log Visit (`src/screens/LogVisitScreen.jsx`)**
    - Fast single-screen form with:
      - **Shop Name** (required, validated inline)
      - **Visit Outcome** (`Order Placed`, `Follow-Up Needed`, `Not Interested`, `Shop Closed`)
      - **Field Note** (optional)
    - Saves immediately to local `AsyncStorage` first (offline-first), then triggers background sync when Online Mode is active, or leaves the visit cleanly queued as `pending` when Offline Mode is active.
 
-3. **Offline Persistence & Crash Recovery (`src/services/storageService.ts`)**
+3. **Offline Persistence & Crash Recovery (`src/services/storageService.js`)**
    - Stores every visit and its sync metadata (`id`, `shopName`, `outcome`, `note`, `createdAt`, `updatedAt`, `syncStatus`, `retryCount`, `lastSyncError`) in `@react-native-async-storage/async-storage`.
    - Normalizes any visit left in `syncing` (if the app was force-closed mid-request) safely back to `pending` on next launch.
 
-4. **Stub Sync Service & Bounded Retry (`src/services/syncService.ts`)**
+4. **Stub Sync Service & Bounded Retry (`src/services/syncService.js`)**
    - `stubSyncVisit(visit)` simulates realistic latency (`250–650 ms`), offline simulation errors, and transient `503 Service Unavailable` / `504 Request Timeout` failures.
    - `syncVisitWithRetry(visit)` retries transient errors automatically using **bounded exponential backoff with jitter** (up to `MAX_AUTO_RETRIES = 3`, `400 ms` base, capped at `4000 ms`) before marking a visit `failed` for later manual or batch retry.
 
@@ -35,30 +35,30 @@ Visits are persisted to durable on-device storage **before** any network attempt
 ## Project Structure
 
 ```text
+App.jsx                           # Root entry re-exporting src/App.jsx
+index.js                          # React Native AppRegistry entry
 src/
-├── types/
-│   └── visit.ts                  # Visit, SyncStatus, VisitOutcome, SyncSummary types
 ├── constants/
-│   └── visitConfig.ts            # Outcome options, max retries, backoff config, storage keys
+│   └── visitConfig.js            # Outcome options, max retries, backoff config, storage keys
 ├── services/
-│   ├── storageService.ts         # Persistent local storage (AsyncStorage) read/write/clear
-│   └── syncService.ts            # Local stub endpoint + retry & backoff orchestration
+│   ├── storageService.js         # Persistent local storage (AsyncStorage) read/write/clear
+│   └── syncService.js            # Local stub endpoint + retry & backoff orchestration
 ├── hooks/
-│   └── useVisits.ts              # Offline-first visit creation, persistence, sync & retry state
+│   └── useVisits.js              # Offline-first visit creation, persistence, sync & retry state
 ├── components/
-│   ├── SyncStatusBadge.tsx       # Clear status pill for pending / syncing / synced / failed
-│   ├── VisitCard.tsx             # Visit item card showing details, status & retry action
-│   └── SummaryHeader.tsx         # Counters for total, synced, and pending/failed visits
+│   ├── SyncStatusBadge.jsx       # Clear status pill for pending / syncing / synced / failed
+│   ├── VisitCard.jsx             # Visit item card showing details, status & retry action
+│   └── SummaryHeader.jsx         # Counters for total, synced, and pending/failed visits
 ├── screens/
-│   ├── TodayVisitsScreen.tsx     # Today's visits list, offline toggle, sync/retry controls
-│   └── LogVisitScreen.tsx        # Form to log a new visit with validation
+│   ├── TodayVisitsScreen.jsx     # Today's visits list, offline toggle, sync/retry controls
+│   └── LogVisitScreen.jsx        # Form to log a new visit with validation
 ├── navigation/
-│   └── AppNavigator.tsx          # Native stack navigation between Today's Visits & Log Visit
-└── App.tsx                       # Root app entry with SafeAreaProvider & ErrorBoundary
+│   └── AppNavigator.jsx          # Native stack navigation between Today's Visits & Log Visit
+└── App.jsx                       # Root app component with SafeAreaProvider & ErrorBoundary
 __tests__/
-├── App.test.tsx                  # Root App render smoke test
-├── syncService.test.ts           # Unit tests for stub sync success, failure & retry logic
-└── storageService.test.ts        # Unit tests for saving & restoring visits across reloads
+├── App.test.jsx                  # Root App render smoke test
+├── syncService.test.js           # Unit tests for stub sync success, failure & retry logic
+└── storageService.test.js        # Unit tests for saving & restoring visits across reloads
 ```
 
 ---
@@ -137,12 +137,12 @@ npm install
 
 ## Verification Commands
 
-Run TypeScript type-checking, ESLint, and Jest unit tests:
+Run ESLint, Jest unit tests, and an Android Metro bundle sanity check:
 
 ```bash
-npx tsc --noEmit
 npm run lint
 npm test -- --watchAll=false
+npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output ./build/test.bundle
 ```
 
 ---
@@ -150,8 +150,8 @@ npm test -- --watchAll=false
 ## Architecture & Key Trade-Offs
 
 - **AsyncStorage vs. SQLite / WatermelonDB / MMKV:**
-  - `@react-native-async-storage/async-storage` was chosen for simplicity, zero native schema migrations, and fast setup for a single-day / bounded visit log. If the app grows to thousands of historical visits with complex queries, migrating `storageService.ts` behind its existing async interface to SQLite or MMKV is straightforward.
-- **Serialized Persistence Queue (`useVisits.ts`):**
+  - `@react-native-async-storage/async-storage` was chosen for simplicity, zero native schema migrations, and fast setup for a single-day / bounded visit log. If the app grows to thousands of historical visits with complex queries, migrating `storageService.js` behind its existing async interface to SQLite or MMKV is straightforward.
+- **Serialized Persistence Queue (`useVisits.js`):**
   - Rapid background sync updates (`syncing` -> retry -> `synced`/`failed`) write through an ordered promise queue (`persistVisitsQueued`) alongside `visitsRef`, preventing out-of-order `AsyncStorage.setItem` overwrites.
 - **Crash-Safe `syncing` Normalization:**
   - On startup, `loadVisits()` converts any record stuck in `syncing` (from an abrupt kill mid-request) back to `pending` so no visit is ever stranded.

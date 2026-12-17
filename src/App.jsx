@@ -3,24 +3,16 @@ import { Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './navigation/AppNavigator';
 
-interface ErrorBoundaryState {
-  hasError: boolean;
-  message: string;
-}
-
-class AppErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  ErrorBoundaryState
-> {
-  constructor(props: { children: React.ReactNode }) {
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
     super(props);
     this.state = { hasError: false, message: '' };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+  static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      message: error.message || 'An unexpected UI error occurred.',
+      message: error?.message || 'An unexpected UI error occurred.',
     };
   }
 

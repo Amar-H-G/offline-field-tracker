@@ -9,17 +9,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SummaryHeader } from '../components/SummaryHeader';
 import { VisitCard } from '../components/VisitCard';
 import { useVisitsContext } from '../hooks/useVisits';
-import { RootStackParamList } from '../navigation/AppNavigator';
-import { Visit } from '../types/visit';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'TodayVisits'>;
-
-export function TodayVisitsScreen({ navigation }: Props) {
+export function TodayVisitsScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const {
     todaysVisits,
@@ -36,13 +31,11 @@ export function TodayVisitsScreen({ navigation }: Props) {
   } = useVisitsContext();
 
   const renderVisitItem = useCallback(
-    ({ item }: { item: Visit }) => (
-      <VisitCard visit={item} onRetry={retryVisit} />
-    ),
+    ({ item }) => <VisitCard visit={item} onRetry={retryVisit} />,
     [retryVisit],
   );
 
-  const keyExtractor = useCallback((item: Visit) => item.id, []);
+  const keyExtractor = useCallback(item => item.id, []);
 
   const canSyncNow = summary.pendingOrFailed > 0 && !isSyncingAll;
   const canRetryFailed = summary.failed > 0 && !isSyncingAll;

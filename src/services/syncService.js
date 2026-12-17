@@ -1,23 +1,7 @@
 import { SYNC_CONFIG } from '../constants/visitConfig';
-import { StubSyncResponse, Visit } from '../types/visit';
-
-export type StubSyncErrorCode =
-  | 'OFFLINE_SIMULATED'
-  | 'NETWORK_TIMEOUT'
-  | 'SERVICE_UNAVAILABLE'
-  | 'VALIDATION_ERROR';
 
 export class StubSyncError extends Error {
-  readonly code: StubSyncErrorCode;
-  readonly retryable: boolean;
-  readonly statusCode?: number;
-
-  constructor(
-    message: string,
-    code: StubSyncErrorCode,
-    retryable: boolean,
-    statusCode?: number,
-  ) {
+  constructor(message, code, retryable, statusCode) {
     super(message);
     this.name = 'StubSyncError';
     this.code = code;
@@ -26,45 +10,14 @@ export class StubSyncError extends Error {
   }
 }
 
-export interface StubSyncOptions {
-  /** When true, immediately simulates no network / offline mode */
-  isOfflineSimulated?: boolean;
-  /** Override probability (0..1) of transient 503/timeout failures */
-  failureRate?: number;
-  /** Override simulated latency in ms (useful for deterministic tests) */
-  latencyMs?: number;
-  /** Injectable RNG for deterministic tests */
-  randomFn?: () => number;
-}
-
-export interface BackoffConfig {
-  baseDelayMs?: number;
-  maxDelayMs?: number;
-  multiplier?: number;
-  jitterRatio?: number;
-  randomFn?: () => number;
-}
-
-export interface SyncRetryOptions extends StubSyncOptions {
-  maxRetries?: number;
-  backoff?: BackoffConfig;
-  /** Optional hook notified whenever the visit state changes mid-flight */
-  onProgress?: (visit: Visit) => void | Promise<void>;
-  /** Custom delay function (defaults to setTimeout) for tests */
-  delayFn?: (ms: number) => Promise<void>;
-}
-
-export function defaultDelay(ms: number): Promise<void> {
+export function defaultDelay(ms) {
   if (ms <= 0) {
     return Promise.resolve();
   }
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-export function calculateBackoffDelayMs(
-  retryAttempt: number,
-  config: BackoffConfig = {},
-): number {
+export function calculateBackoffDelayMs(retryAttempt, config = {}) {
   const {
     baseDelayMs = SYNC_CONFIG.BASE_BACKOFF_MS,
     maxDelayMs = SYNC_CONFIG.MAX_BACKOFF_MS,
@@ -86,7 +39,7 @@ export function calculateBackoffDelayMs(
   return Math.max(0, Math.round(capped * factor));
 }
 
-function resolveLatencyMs(options: StubSyncOptions): number {
+function resolveLatencyMs(options) {
   if (typeof options.latencyMs === 'number') {
     return Math.max(0, options.latencyMs);
   }
@@ -99,10 +52,7 @@ function resolveLatencyMs(options: StubSyncOptions): number {
  * Local stub backend simulating network latency, offline state, and transient
  * server/network errors (503 / timeout).
  */
-export async function stubSyncVisit(
-  visit: Visit,
-  options: StubSyncOptions = {},
-): Promise<StubSyncResponse> {
+export async function stubSyncVisit(visit, options = {}) {
   const random = options.randomFn ?? Math.random;
   const latency = resolveLatencyMs(options);
 
@@ -153,11 +103,7 @@ export async function stubSyncVisit(
   };
 }
 
-function toSyncError(error: unknown): {
-  message: string;
-  retryable: boolean;
-  code: StubSyncErrorCode | 'UNKNOWN_ERROR';
-} {
+function toSyncError(error) {
   if (error instanceof StubSyncError) {
     return {
       message: error.message,
@@ -181,13 +127,10 @@ function toSyncError(error: unknown): {
 
 /**
  * Attempts to sync a visit with bounded automatic retries and exponential backoff.
- * Always returns the updated Visit record without throwing so callers can persist
+ * Always returns the updated visit record without throwing so callers can persist
  * the latest metadata (`syncStatus`, `retryCount`, `lastSyncError`, `updatedAt`).
  */
-export async function syncVisitWithRetry(
-  visit: Visit,
-  options: SyncRetryOptions = {},
-): Promise<Visit> {
+export async function syncVisitWithRetry(visit, options = {}) {
   if (visit.syncStatus === 'synced') {
     return visit;
   }
@@ -198,7 +141,7 @@ export async function syncVisitWithRetry(
   );
   const delayFn = options.delayFn ?? defaultDelay;
 
-  let currentVisit: Visit = {
+  let currentVisit = {
     ...visit,
     syncStatus: 'syncing',
     updatedAt: new Date().toISOString(),
@@ -208,7 +151,7 @@ export async function syncVisitWithRetry(
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
       const response = await stubSyncVisit(currentVisit, options);
-      const syncedVisit: Visit = {
+      const syncedVisit = {
         ...currentVisit,
         syncStatus: 'synced',
         lastSyncError: null,
@@ -224,7 +167,7 @@ export async function syncVisitWithRetry(
         parsed.retryable && !isOfflineSimulated && attempt < maxRetries;
 
       if (!canAutoRetry) {
-        const failedVisit: Visit = {
+        const failedVisit = {
           ...currentVisit,
           syncStatus: 'failed',
           retryCount: nextRetryCount,

@@ -16,14 +16,13 @@ import {
   sortVisitsNewestFirst,
 } from '../services/storageService';
 import { syncVisitWithRetry } from '../services/syncService';
-import { NewVisitInput, SyncSummary, Visit } from '../types/visit';
 
-function createVisitId(): string {
+function createVisitId() {
   const randomPart = Math.random().toString(36).slice(2, 8);
   return `visit_${Date.now()}_${randomPart}`;
 }
 
-export function computeSyncSummary(visits: Visit[]): SyncSummary {
+export function computeSyncSummary(visits) {
   let synced = 0;
   let pending = 0;
   let syncing = 0;
@@ -43,6 +42,8 @@ export function computeSyncSummary(visits: Visit[]): SyncSummary {
       case 'failed':
         failed += 1;
         break;
+      default:
+        break;
     }
   }
 
@@ -56,34 +57,18 @@ export function computeSyncSummary(visits: Visit[]): SyncSummary {
   };
 }
 
-export interface UseVisitsResult {
-  visits: Visit[];
-  todaysVisits: Visit[];
-  summary: SyncSummary;
-  isLoading: boolean;
-  isSyncingAll: boolean;
-  isOfflineSimulated: boolean;
-  storageError: string | null;
-  logVisit: (input: NewVisitInput) => Promise<Visit>;
-  toggleOfflineMode: () => Promise<void>;
-  syncNow: () => Promise<void>;
-  retryFailed: () => Promise<void>;
-  retryVisit: (visitId: string) => Promise<void>;
-  reloadFromStorage: () => Promise<void>;
-}
+export function useVisits() {
+  const [visits, setVisits] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
+  const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
+  const [storageError, setStorageError] = useState(null);
 
-export function useVisits(): UseVisitsResult {
-  const [visits, setVisits] = useState<Visit[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isSyncingAll, setIsSyncingAll] = useState<boolean>(false);
-  const [isOfflineSimulated, setIsOfflineSimulated] = useState<boolean>(false);
-  const [storageError, setStorageError] = useState<string | null>(null);
-
-  const visitsRef = useRef<Visit[]>([]);
-  const offlineRef = useRef<boolean>(false);
-  const inFlightIdsRef = useRef<Set<string>>(new Set());
-  const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const isMountedRef = useRef<boolean>(true);
+  const visitsRef = useRef([]);
+  const offlineRef = useRef(false);
+  const inFlightIdsRef = useRef(new Set());
+  const persistQueueRef = useRef(Promise.resolve());
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -92,7 +77,7 @@ export function useVisits(): UseVisitsResult {
     };
   }, []);
 
-  const persistVisitsQueued = useCallback((nextVisits: Visit[]): Promise<void> => {
+  const persistVisitsQueued = useCallback(nextVisits => {
     const sorted = sortVisitsNewestFirst(nextVisits);
     visitsRef.current = sorted;
     if (isMountedRef.current) {
@@ -121,7 +106,7 @@ export function useVisits(): UseVisitsResult {
   }, []);
 
   const upsertVisitInMemoryAndDisk = useCallback(
-    (updated: Visit): Promise<void> => {
+    updated => {
       const current = visitsRef.current;
       const exists = current.some(item => item.id === updated.id);
       const next = exists
@@ -165,35 +150,38 @@ export function useVisits(): UseVisitsResult {
     reloadFromStorage();
   }, [reloadFromStorage]);
 
-  const syncVisitInternal = useCallback(async (visitId: string) => {
-    if (inFlightIdsRef.current.has(visitId)) {
-      return;
-    }
+  const syncVisitInternal = useCallback(
+    async visitId => {
+      if (inFlightIdsRef.current.has(visitId)) {
+        return;
+      }
 
-    const target = visitsRef.current.find(item => item.id === visitId);
-    if (!target || target.syncStatus === 'synced') {
-      return;
-    }
+      const target = visitsRef.current.find(item => item.id === visitId);
+      if (!target || target.syncStatus === 'synced') {
+        return;
+      }
 
-    inFlightIdsRef.current.add(visitId);
-    try {
-      await syncVisitWithRetry(target, {
-        isOfflineSimulated: offlineRef.current,
-        onProgress: async progressVisit => {
-          await upsertVisitInMemoryAndDisk(progressVisit);
-        },
-      });
-    } finally {
-      inFlightIdsRef.current.delete(visitId);
-    }
-  }, [upsertVisitInMemoryAndDisk]);
+      inFlightIdsRef.current.add(visitId);
+      try {
+        await syncVisitWithRetry(target, {
+          isOfflineSimulated: offlineRef.current,
+          onProgress: async progressVisit => {
+            await upsertVisitInMemoryAndDisk(progressVisit);
+          },
+        });
+      } finally {
+        inFlightIdsRef.current.delete(visitId);
+      }
+    },
+    [upsertVisitInMemoryAndDisk],
+  );
 
   const logVisit = useCallback(
-    async (input: NewVisitInput): Promise<Visit> => {
+    async input => {
       const now = new Date().toISOString();
       const offlineActive = offlineRef.current;
 
-      const newVisit: Visit = {
+      const newVisit = {
         id: createVisitId(),
         shopName: input.shopName.trim(),
         outcome: input.outcome,
@@ -234,7 +222,7 @@ export function useVisits(): UseVisitsResult {
   }, []);
 
   const syncMatchingVisits = useCallback(
-    async (statuses: ReadonlySet<Visit['syncStatus']>) => {
+    async statuses => {
       if (isSyncingAll) {
         return;
       }
@@ -272,7 +260,7 @@ export function useVisits(): UseVisitsResult {
   }, [syncMatchingVisits]);
 
   const retryVisit = useCallback(
-    async (visitId: string) => {
+    async visitId => {
       await syncVisitInternal(visitId);
     },
     [syncVisitInternal],
@@ -301,14 +289,14 @@ export function useVisits(): UseVisitsResult {
   };
 }
 
-const VisitsContext = createContext<UseVisitsResult | null>(null);
+const VisitsContext = createContext(null);
 
-export function VisitsProvider({ children }: { children: React.ReactNode }) {
+export function VisitsProvider({ children }) {
   const value = useVisits();
   return React.createElement(VisitsContext.Provider, { value }, children);
 }
 
-export function useVisitsContext(): UseVisitsResult {
+export function useVisitsContext() {
   const context = useContext(VisitsContext);
   if (!context) {
     throw new Error('useVisitsContext must be used within a VisitsProvider');
